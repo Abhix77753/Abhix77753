@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stranger Chat</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    #chat {
+      flex: 1;
+      margin: 20px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow-y: auto;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.4);
+    }
+
+    #chat p {
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 6px 0;
+      max-width: 75%;
+      word-wrap: break-word;
+    }
+
+    .me {
+      background: #4CAF50;
+      align-self: flex-end;
+      margin-left: auto;
+    }
+
+    .stranger {
+      background: #f44336;
+      align-self: flex-start;
+      margin-right: auto;
+    }
+
+    footer {
+      display: flex;
+      padding: 15px;
+      background: rgba(0,0,0,0.25);
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.3);
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      margin-right: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      background: #ff9800;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #e68900;
+    }
+  </style>
+</head>
+<body>
+  <header>💬 Stranger Chat</header>
+
+  <div id="chat"></div>
+
+  <footer>
+    <input id="msg" placeholder="Type your message..." />
+    <button onclick="sendMsg()">Send</button>
+  </footer>
+
+  <script>
+    const ws = new WebSocket("wss://YOUR_SERVER_URL_HERE");
+
+    const chatBox = document.getElementById("chat");
+
+    ws.onmessage = (event) => {
+      const msgEl = document.createElement("p");
+      msgEl.className = "stranger";
+      msgEl.innerText = "Stranger: " + event.data;
+      chatBox.appendChild(msgEl);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    };
+
+    function sendMsg() {
+      const input = document.getElementById("msg");
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      ws.send(msg);
+
+      const msgEl = document.createElement("p");
+      msgEl.className = "me";
+      msgEl.innerText = "You: " + msg;
+      chatBox.appendChild(msgEl);
+
+      input.value = "";
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  </script>
+</body>
+</html>
