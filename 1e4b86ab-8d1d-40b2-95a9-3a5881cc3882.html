@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stranger Chat - Connect with Random People</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                }
+            },
+            fontFamily: {
+                sans: ["Inter", "system-ui", "sans-serif"],
+            }
+        }
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --background: hsl(220 27% 8%);
+            --foreground: hsl(220 9% 95%);
+            --card: hsl(220 27% 11%);
+            --card-foreground: hsl(220 9% 95%);
+            --popover: hsl(220 27% 11%);
+            --popover-foreground: hsl(220 9% 95%);
+            --primary: hsl(220 91% 60%);
+            --primary-foreground: hsl(220 9% 95%);
+            --secondary: hsl(220 27% 18%);
+            --secondary-foreground: hsl(220 9% 95%);
+            --muted: hsl(220 27% 15%);
+            --muted-foreground: hsl(220 9% 65%);
+            --accent: hsl(220 27% 18%);
+            --accent-foreground: hsl(220 9% 95%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(0 0% 98%);
+            --border: hsl(220 27% 18%);
+            --input: hsl(220 27% 18%);
+            --ring: hsl(220 91% 60%);
+            --radius: 0.75rem;
+        }
+
+        .connection-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .message-enter {
+            animation: messageSlideIn 0.3s ease-out;
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing-indicator {
+            animation: typing 1.4s ease-in-out infinite;
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-background text-foreground font-sans">
+    <!-- @COMPONENT: HeaderComponent [connection status, user count] -->
+    <header class="bg-card border-b border-border shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-comment-dots text-primary text-2xl"></i>
+                        <h1 class="text-2xl font-bold">Stranger Chat</h1>
+                    </div>
+                    <!-- @STATE: connectionStatus: 'connecting' | 'waiting' | 'connected' | 'disconnected' -->
+                    <div id="connectionStatus" class="flex items-center space-x-2">
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full connection-pulse"></div>
+                        <span class="text-sm text-muted-foreground" data-bind="connectionStatus">Connecting...</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- @STATE: activeUsers: number -->
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-users text-muted-foreground"></i>
+                        <span class="text-sm text-muted-foreground" data-bind="activeUsers">245 online</span>
+                    </div>
+                    <button id="newChatBtn" class="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg font-medium transition-colors" data-event="click:startNewChat">
+                        <i class="fas fa-plus mr-2"></i>New Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: HeaderComponent -->
+
+    <!-- @COMPONENT: ChatContainer [messages, typing indicators, connection states] -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <!-- Connection States -->
+        <div id="connectionStates" class="p-4">
+            <!-- @STATE: showWaiting: boolean -->
+            <div id="waitingState" class="text-center py-8 hidden">
+                <div class="bg-card rounded-xl p-8 max-w-md mx-auto">
+                    <div class="flex flex-col items-center space-y-4">
+                        <div class="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-search text-primary text-2xl connection-pulse"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">Looking for a stranger...</h3>
+                        <p class="text-muted-foreground text-center">We're finding someone interesting for you to chat with. This usually takes just a few seconds.</p>
+                        <div class="flex space-x-1">
+                            <div class="w-2 h-2 bg-primary rounded-full typing-indicator"></div>
+                            <div class="w-2 h-2 bg-primary rounded-full typing-indicator" style="animation-delay: 0.2s;"></div>
+                            <div class="w-2 h-2 bg-primary rounded-full typing-indicator" style="animation-delay: 0.4s;"></div>
+                        </div>
+                        <button class="text-destructive hover:text-destructive/80 text-sm font-medium" data-event="click:cancelWaiting">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @STATE: showConnected: boolean -->
+            <div id="connectedState" class="text-center py-4 hidden">
+                <div class="bg-accent rounded-lg p-3 max-w-sm mx-auto">
+                    <div class="flex items-center justify-center space-x-2">
+                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <span class="text-sm font-medium">Connected to stranger</span>
+                        <button class="text-destructive hover:text-destructive/80 text-xs ml-2" data-event="click:disconnectChat">
+                            <i class="fas fa-times"></i> Disconnect
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Messages Area -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
+            <!-- @MAP: messages.map(message => ( -->
+            
+            <!-- System Message Example -->
+            <div class="text-center">
+                <div class="inline-block bg-muted rounded-full px-4 py-2 text-sm text-muted-foreground" data-mock="true">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    You are now connected to a stranger. Say hi!
+                </div>
+            </div>
+
+            <!-- Stranger Message Example -->
+            <div class="flex items-start space-x-3">
+                <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user text-muted-foreground text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center space-x-2 mb-1">
+                        <span class="text-sm font-medium text-destructive" data-mock="true">Stranger</span>
+                        <span class="text-xs text-muted-foreground" data-mock="true">2:34 PM</span>
+                    </div>
+                    <div class="bg-card rounded-lg rounded-tl-sm p-3 max-w-xs">
+                        <p class="text-sm" data-mock="true">Hello there! How's your day going?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Message Example -->
+            <div class="flex items-start space-x-3 flex-row-reverse">
+                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user text-primary-foreground text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center space-x-2 mb-1 flex-row-reverse">
+                        <span class="text-sm font-medium text-primary" data-mock="true">You</span>
+                        <span class="text-xs text-muted-foreground" data-mock="true">2:35 PM</span>
+                    </div>
+                    <div class="bg-primary rounded-lg rounded-tr-sm p-3 max-w-xs">
+                        <p class="text-sm text-primary-foreground" data-mock="true">Pretty good! Just exploring this chat. What about you?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stranger Message Example 2 -->
+            <div class="flex items-start space-x-3">
+                <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user text-muted-foreground text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center space-x-2 mb-1">
+                        <span class="text-sm font-medium text-destructive" data-mock="true">Stranger</span>
+                        <span class="text-xs text-muted-foreground" data-mock="true">2:36 PM</span>
+                    </div>
+                    <div class="bg-card rounded-lg rounded-tl-sm p-3 max-w-xs">
+                        <p class="text-sm" data-mock="true">Same here! I love meeting new people. Where are you from?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <!-- @STATE: isTyping: boolean -->
+            <div id="typingIndicator" class="flex items-start space-x-3 hidden">
+                <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user text-muted-foreground text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="bg-card rounded-lg rounded-tl-sm p-3 max-w-xs">
+                        <div class="flex space-x-1 items-center">
+                            <span class="text-xs text-muted-foreground mr-2">Stranger is typing</span>
+                            <div class="flex space-x-1">
+                                <div class="w-1 h-1 bg-muted-foreground rounded-full typing-indicator"></div>
+                                <div class="w-1 h-1 bg-muted-foreground rounded-full typing-indicator" style="animation-delay: 0.2s;"></div>
+                                <div class="w-1 h-1 bg-muted-foreground rounded-full typing-indicator" style="animation-delay: 0.4s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @END_MAP )) -->
+        </div>
+    </main>
+    <!-- @END_COMPONENT: ChatContainer -->
+
+    <!-- @COMPONENT: MessageInput [input field, send button, character count] -->
+    <footer class="bg-card border-t border-border">
+        <div class="container mx-auto p-4">
+            <!-- Connection Error State -->
+            <!-- @STATE: connectionError: string | null -->
+            <div id="connectionError" class="mb-3 hidden">
+                <div class="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-center space-x-2">
+                    <i class="fas fa-exclamation-triangle text-destructive"></i>
+                    <span class="text-sm text-destructive" data-bind="errorMessage">Connection lost. Trying to reconnect...</span>
+                    <button class="text-destructive hover:text-destructive/80 text-sm ml-auto" data-event="click:retryConnection">
+                        <i class="fas fa-redo"></i> Retry
+                    </button>
+                </div>
+            </div>
+
+            <form id="messageForm" class="flex items-end space-x-3" data-event="submit:sendMessage">
+                <div class="flex-1">
+                    <!-- @STATE: message: string -->
+                    <div class="relative">
+                        <textarea 
+                            id="messageInput" 
+                            rows="1"
+                            placeholder="Type your message... (Press Enter to send)"
+                            class="w-full bg-input border border-border rounded-lg px-4 py-3 pr-12 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none min-h-[48px] max-h-32"
+                            data-bind="message"
+                            data-implementation="Should auto-resize and handle Enter key for sending"
+                        ></textarea>
+                        <!-- Character Counter -->
+                        <!-- @STATE: messageLength: number -->
+                        <div class="absolute bottom-2 right-2 text-xs text-muted-foreground" data-bind="messageLength">0/500</div>
+                    </div>
+                    <!-- Input Hints -->
+                    <div class="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+                        <div class="flex items-center space-x-4">
+                            <span><kbd class="bg-muted px-1 py-0.5 rounded text-xs">Enter</kbd> to send</span>
+                            <span><kbd class="bg-muted px-1 py-0.5 rounded text-xs">Shift+Enter</kbd> for new line</span>
+                        </div>
+                        <!-- @STATE: isConnected: boolean -->
+                        <span id="sendHint" class="hidden">Ready to send</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col space-y-2">
+                    <!-- Send Button -->
+                    <button 
+                        type="submit" 
+                        id="sendButton"
+                        class="bg-primary hover:bg-primary/90 disabled:bg-muted disabled:cursor-not-allowed text-primary-foreground p-3 rounded-lg transition-colors flex items-center justify-center min-w-[48px]"
+                        data-event="click:sendMessage"
+                        data-implementation="Should be disabled when not connected or message is empty"
+                    >
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+
+                    <!-- Additional Actions -->
+                    <div class="flex space-x-1">
+                        <button 
+                            type="button"
+                            class="bg-secondary hover:bg-secondary/80 text-secondary-foreground p-2 rounded-lg transition-colors text-xs"
+                            data-event="click:skipStranger"
+                            title="Skip to next stranger"
+                        >
+                            <i class="fas fa-forward"></i>
+                        </button>
+                        <button 
+                            type="button"
+                            class="bg-secondary hover:bg-secondary/80 text-secondary-foreground p-2 rounded-lg transition-colors text-xs"
+                            data-event="click:reportUser"
+                            title="Report inappropriate behavior"
+                        >
+                            <i class="fas fa-flag"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: MessageInput -->
+
+    <!-- @COMPONENT: DisconnectionModal [reason, reconnect options] -->
+    <!-- @STATE: showDisconnectModal: boolean -->
+    <div id="disconnectModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-card rounded-xl shadow-xl max-w-md w-full p-6">
+            <div class="text-center space-y-4">
+                <div class="w-16 h-16 bg-destructive/20 rounded-full flex items-center justify-center mx-auto">
+                    <i class="fas fa-user-times text-destructive text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold">Stranger Disconnected</h3>
+                <p class="text-muted-foreground">Your chat partner has left the conversation. Would you like to find a new stranger?</p>
+                <div class="flex space-x-3">
+                    <button class="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg font-medium flex-1" data-event="click:findNewStranger">
+                        <i class="fas fa-search mr-2"></i>Find New Stranger
+                    </button>
+                    <button class="bg-secondary hover:bg-secondary/80 text-secondary-foreground px-4 py-2 rounded-lg font-medium" data-event="click:closeModal">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: DisconnectionModal -->
+
+    <!-- @COMPONENT: WelcomeScreen [app introduction, start chat button] -->
+    <!-- @STATE: showWelcome: boolean -->
+    <div id="welcomeScreen" class="fixed inset-0 bg-background flex items-center justify-center p-4 z-40 hidden">
+        <div class="max-w-lg w-full text-center space-y-6">
+            <div class="space-y-4">
+                <div class="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto">
+                    <i class="fas fa-comment-dots text-primary text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold">Welcome to Stranger Chat</h1>
+                <p class="text-muted-foreground text-lg leading-relaxed">
+                    Connect with random people around the world for spontaneous conversations. 
+                    Chat anonymously, meet new perspectives, and make unexpected connections.
+                </p>
+            </div>
+
+            <div class="bg-card rounded-xl p-6 space-y-4">
+                <h3 class="font-semibold text-lg">Chat Guidelines</h3>
+                <ul class="text-sm text-muted-foreground space-y-2 text-left">
+                    <li class="flex items-start space-x-2">
+                        <i class="fas fa-check text-green-500 mt-0.5"></i>
+                        <span>Be respectful and kind to others</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <i class="fas fa-check text-green-500 mt-0.5"></i>
+                        <span>No sharing of personal information</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <i class="fas fa-check text-green-500 mt-0.5"></i>
+                        <span>Report inappropriate behavior</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <i class="fas fa-check text-green-500 mt-0.5"></i>
+                        <span>Have fun and enjoy the conversation!</span>
+                    </li>
+                </ul>
+            </div>
+
+            <button 
+                id="startChatBtn"
+                class="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded-xl font-semibold text-lg w-full transition-colors"
+                data-event="click:startFirstChat"
+            >
+                <i class="fas fa-comment mr-3"></i>Start Chatting
+            </button>
+
+            <p class="text-xs text-muted-foreground">
+                By using this service, you agree to our terms of service and community guidelines.
+            </p>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: WelcomeScreen -->
+
+    <script>
+        (function() {
+            // TODO: Implement WebSocket connection logic
+            // TODO: Implement message sending and receiving
+            // TODO: Implement user pairing system
+            // TODO: Implement state management for connection status
+            // TODO: Implement proper error handling
+
+            // Mock state for demonstration
+            let appState = {
+                connectionStatus: 'disconnected',
+                messages: [],
+                isTyping: false,
+                activeUsers: 245,
+                currentStranger: null,
+                showWelcome: true
+            };
+
+            // DOM elements
+            const elements = {
+                connectionStatus: document.getElementById('connectionStatus'),
+                chatMessages: document.getElementById('chatMessages'),
+                messageInput: document.getElementById('messageInput'),
+                sendButton: document.getElementById('sendButton'),
+                welcomeScreen: document.getElementById('welcomeScreen'),
+                waitingState: document.getElementById('waitingState'),
+                connectedState: document.getElementById('connectedState'),
+                disconnectModal: document.getElementById('disconnectModal'),
+                typingIndicator: document.getElementById('typingIndicator')
+            };
+
+            // Initialize app
+            function initializeApp() {
+                setupEventListeners();
+                showWelcomeScreen();
+                // TODO: Initialize WebSocket connection
+                // const ws = new WebSocket('ws://localhost:8080');
+                // setupWebSocketHandlers(ws);
+            }
+
+            function setupEventListeners() {
+                // Message input handling
+                elements.messageInput.addEventListener('input', function() {
+                    const length = this.value.length;
+                    const counter = document.querySelector('[data-bind="messageLength"]');
+                    if (counter) counter.textContent = `${length}/500`;
+                    
+                    // TODO: Send typing indicator to partner
+                    handleTypingIndicator();
+                });
+
+                elements.messageInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+
+                // Form submission
+                document.getElementById('messageForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    sendMessage();
+                });
+
+                // Button handlers
+                document.getElementById('startChatBtn').addEventListener('click', startFirstChat);
+                document.getElementById('newChatBtn').addEventListener('click', startNewChat);
+            }
+
+            function showWelcomeScreen() {
+                elements.welcomeScreen.classList.remove('hidden');
+                elements.waitingState.classList.add('hidden');
+                elements.connectedState.classList.add('hidden');
+            }
+
+            function startFirstChat() {
+                elements.welcomeScreen.classList.add('hidden');
+                startWaiting();
+            }
+
+            function startNewChat() {
+                // TODO: Disconnect current chat and start new one
+                startWaiting();
+            }
+
+            function startWaiting() {
+                elements.waitingState.classList.remove('hidden');
+                elements.connectedState.classList.add('hidden');
+                updateConnectionStatus('waiting', 'Looking for stranger...');
+                
+                // TODO: Send request to server to find partner
+                // Simulate finding a partner after 3 seconds
+                setTimeout(() => {
+                    connectToStranger();
+                }, 3000);
+            }
+
+            function connectToStranger() {
+                elements.waitingState.classList.add('hidden');
+                elements.connectedState.classList.remove('hidden');
+                updateConnectionStatus('connected', 'Connected to stranger');
+                
+                // Add system message
+                addSystemMessage('You are now connected to a stranger. Say hi!');
+                
+                // Focus message input
+                elements.messageInput.focus();
+            }
+
+            function updateConnectionStatus(status, message) {
+                const statusEl = elements.connectionStatus.querySelector('[data-bind="connectionStatus"]');
+                const indicatorEl = elements.connectionStatus.querySelector('div');
+                
+                if (statusEl) statusEl.textContent = message;
+                
+                // Update indicator color
+                indicatorEl.className = indicatorEl.className.replace(/bg-\w+-500/, '');
+                switch(status) {
+                    case 'connecting':
+                        indicatorEl.classList.add('bg-yellow-500', 'connection-pulse');
+                        break;
+                    case 'waiting':
+                        indicatorEl.classList.add('bg-blue-500', 'connection-pulse');
+                        break;
+                    case 'connected':
+                        indicatorEl.classList.add('bg-green-500');
+                        indicatorEl.classList.remove('connection-pulse');
+                        break;
+                    case 'disconnected':
+                        indicatorEl.classList.add('bg-red-500');
+                        indicatorEl.classList.remove('connection-pulse');
+                        break;
+                }
+            }
+
+            function sendMessage() {
+                const message = elements.messageInput.value.trim();
+                if (!message) return;
+
+                // TODO: Send message via WebSocket
+                // ws.send(message);
+
+                // Add message to UI
+                addMessage(message, 'user');
+                
+                // Clear input
+                elements.messageInput.value = '';
+                
+                // Update character counter
+                const counter = document.querySelector('[data-bind="messageLength"]');
+                if (counter) counter.textContent = '0/500';
+                
+                // TODO: Handle message delivery confirmation
+            }
+
+            function addMessage(content, sender) {
+                const messagesContainer = elements.chatMessages;
+                const messageEl = document.createElement('div');
+                messageEl.className = 'message-enter';
+                
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                
+                if (sender === 'user') {
+                    messageEl.innerHTML = `
+                        <div class="flex items-start space-x-3 flex-row-reverse">
+                            <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-user text-primary-foreground text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-2 mb-1 flex-row-reverse">
+                                    <span class="text-sm font-medium text-primary">You</span>
+                                    <span class="text-xs text-muted-foreground">${timeStr}</span>
+                                </div>
+                                <div class="bg-primary rounded-lg rounded-tr-sm p-3 max-w-xs">
+                                    <p class="text-sm text-primary-foreground">${content}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    messageEl.innerHTML = `
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-user text-muted-foreground text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-2 mb-1">
+                                    <span class="text-sm font-medium text-destructive">Stranger</span>
+                                    <span class="text-xs text-muted-foreground">${timeStr}</span>
+                                </div>
+                                <div class="bg-card rounded-lg rounded-tl-sm p-3 max-w-xs">
+                                    <p class="text-sm">${content}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                messagesContainer.appendChild(messageEl);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            function addSystemMessage(content) {
+                const messagesContainer = elements.chatMessages;
+                const messageEl = document.createElement('div');
+                messageEl.className = 'text-center message-enter';
+                messageEl.innerHTML = `
+                    <div class="inline-block bg-muted rounded-full px-4 py-2 text-sm text-muted-foreground">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        ${content}
+                    </div>
+                `;
+                
+                messagesContainer.appendChild(messageEl);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            function handleTypingIndicator() {
+                // TODO: Implement typing indicator logic
+                // Should show typing indicator to partner and hide after delay
+            }
+
+            function showDisconnectModal() {
+                elements.disconnectModal.classList.remove('hidden');
+            }
+
+            function hideDisconnectModal() {
+                elements.disconnectModal.classList.add('hidden');
+            }
+
+            // TODO: WebSocket implementation
+            function setupWebSocketHandlers(ws) {
+                ws.onopen = function() {
+                    updateConnectionStatus('connected', 'Connected');
+                };
+
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    
+                    switch(data.type) {
+                        case 'message':
+                            addMessage(data.content, 'stranger');
+                            break;
+                        case 'partner_connected':
+                            connectToStranger();
+                            break;
+                        case 'partner_disconnected':
+                            showDisconnectModal();
+                            break;
+                        case 'waiting':
+                            startWaiting();
+                            break;
+                        case 'typing':
+                            showTypingIndicator();
+                            break;
+                        case 'stop_typing':
+                            hideTypingIndicator();
+                            break;
+                    }
+                };
+
+                ws.onclose = function() {
+                    updateConnectionStatus('disconnected', 'Connection lost');
+                    elements.connectionError.classList.remove('hidden');
+                };
+
+                ws.onerror = function() {
+                    updateConnectionStatus('disconnected', 'Connection error');
+                    elements.connectionError.classList.remove('hidden');
+                };
+            }
+
+            function showTypingIndicator() {
+                elements.typingIndicator.classList.remove('hidden');
+                elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
+            }
+
+            function hideTypingIndicator() {
+                elements.typingIndicator.classList.add('hidden');
+            }
+
+            // Initialize app when DOM is loaded
+            document.addEventListener('DOMContentLoaded', initializeApp);
+
+            // Auto-resize textarea
+            elements.messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+            });
+
+            // Mock demonstration - Remove in production
+            setTimeout(() => {
+                if (elements.welcomeScreen.classList.contains('hidden')) {
+                    // Simulate receiving a message
+                    addMessage("Hey! Nice to meet you! 👋", 'stranger');
+                    
+                    setTimeout(() => {
+                        showTypingIndicator();
+                        setTimeout(() => {
+                            hideTypingIndicator();
+                            addMessage("How are you doing today?", 'stranger');
+                        }, 2000);
+                    }, 1000);
+                }
+            }, 5000);
+        })();
+    </script>
+</body>
+</html>

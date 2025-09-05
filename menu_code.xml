@@ -1,0 +1,239 @@
+<menu>
+	<menu format=".*/layout/.*.xml">
+
+	</menu>
+
+	<menu format="AndroidManifest.xml">
+		<item title="Добавить разрешение «Изменение/удаление данных на USB-накопителе»">&lt;!--Изменение/удаление данных на USB-накопителе--&gt;
+			&lt;uses-permission android:name=&quot;android.permission.WRITE_EXTERNAL_STORAGE&quot;/&gt;</item>
+
+	</menu>
+
+	<menu format=".*.java">
+
+		<menu title="Java Codes">
+
+			<item title="for loop">for (int i=0;i &lt; 0;i++) {
+				}</item>
+
+			<menu title="Toast/Intent">
+
+				<item title="Toast">Toast.makeText(this, "", Toast.LENGTH_LONG).show();</item>
+				<item title="Intent">startActivity(new Intent(this, Object.class));</item>
+
+			</menu>
+
+			<menu title="AlertDialog">
+
+				<item title="Simple AlertDialog">AlertDialog dialog=new AlertDialog.Builder(this)
+					.setTitle("Title")
+					.setMessage("Message")
+					.setPositiveButton("yes", new DialogInterface.OnClickListener() {
+
+					@Override
+					public void onClick(DialogInterface dia, int which) {
+
+					}
+					})
+					.setNegativeButton("No", null)
+					.create();
+					dialog.show();</item>
+
+				<item title="AlertDialog ItemClickListener'">String[] items={""};
+					AlertDialog dialog=new AlertDialog.Builder(this)
+					.setTitle("Title")
+					.setItems(items, new DialogInterface.OnClickListener() {
+
+					@Override
+					public void onClick(DialogInterface dia, int which) {
+
+					}
+					})
+					.setPositiveButton("yes", null)
+					.setNegativeButton("no", null)
+					.create();
+					dialog.show();</item>
+
+				<item title="Multi Choice AlertDialog">String[] items={};
+					boolean[] checkedItems={};
+					AlertDialog dialog=new AlertDialog.Builder(this)
+					.setTitle("Title")
+					.setMultiChoiceItems(items, checkedItems, new DialogInterface.OnMultiChoiceClickListener(){
+
+					@Override
+					public void onClick(DialogInterface dia, int which, boolean isChecked) {
+					
+					}
+					})
+					.setPositiveButton("yes", null)
+					.setNegativeButton("no", null)
+					.create();
+					dialog.show();</item>
+
+				<item title="Single Choice AlertDialog">String[] items={};
+					AlertDialog dialog=new AlertDialog.Builder(this)
+					.setTitle("Title")
+					.setSingleChoiceItems(items,-1, new DialogInterface.OnClickListener() {
+
+					@Override
+					public void onClick(DialogInterface dia, int which) {
+
+					}
+					})
+					.create();
+					dialog.show();</item>
+
+				<menu title="AlertDialog Listeners">
+
+					<item title="OnClickListener">new DialogInterface.OnClickListener() {
+
+						@Override
+						public void onClick(DialogInterface dia, int which) {
+
+						}
+						}</item>
+
+					<item title="onCancelListener">.setOnCancelListener(new DialogInterface.OnCancelListener(){
+
+						@Override
+						public void onCancel(DialogInterface dia) {
+
+						}
+						});</item>
+
+					<item title="onDismissListener">.setOnDismissListener(new DialogInterface.OnDismissListener(){
+
+						@Override
+						public void onDismiss(DialogInterface dia) {
+
+						}
+						});</item>
+
+					<item title="onKeyListener">.setOnKeyListener(new DialogInterface.OnKeyListener(){
+
+						@Override
+						public boolean onKey(DialogInterface dia, int keyCode, KeyEvent event) {
+						//Прослушивание нажатия клавиши "Назад"
+						if (keyCode == KeyEvent.KEYCODE_BACK 
+                        &amp;&amp; event.getAction() == KeyEvent.ACTION_DOWN) {
+
+                        return true;
+						}
+						return false;
+						}
+						});</item>
+
+					<item title="onShowListener">.setOnShowListener(new DialogInterface.OnShowListener(){
+
+						@Override
+						public void onShow(DialogInterface dia) {
+
+						}
+						});</item>
+
+				</menu>
+
+			</menu>
+
+			<menu title="Clicks">
+
+				<menu title="Views">
+
+					<item title="OnClick">.setOnClickListener(new View.OnClickListener() {
+
+						@Override
+						public void onClick(View view) {
+
+						}
+						});</item>
+
+					<item title="OnLongClickListener">.setOnLongClickListener(new View.OnLongClickListener() {
+
+						@Override
+						public boolean onLongClick(View view) {
+
+						return false;
+						}
+						});</item>
+
+					<item title="OnTouchListener">.setOnTouchListener(new View.OnTouchListener(){
+
+						@Override
+						public boolean onTouch(View view, MotionEvent event) {
+						int action=event.getAction();
+						if (action == MotionEvent.ACTION_DOWN) {
+                        //Нажатие
+						} else if (action == MotionEvent.ACTION_UP) {
+                        //Отпускание 
+						} else if (action == MotionEvent.ACTION_MOVE) {
+                        //Движение
+						}
+						return true;
+						}
+						});</item>
+				</menu>
+
+				<menu title="GetViews">
+					<item title="GetText (getText())">.getText().toString()</item>
+
+					<item title="EditText onTextChanged">.addTextChangedListener(new TextWatcher(){
+
+						@Override
+						public void beforeTextChanged(CharSequence s, int start,int count, int after) {
+
+						}
+
+						@Override
+						public void onTextChanged(CharSequence s, int start, int before, int count) {
+
+						}
+
+						@Override
+						public void afterTextChanged(Editable s) {
+
+						}
+						});</item>
+				</menu>
+
+				<menu title="ListView">
+
+					<item title="onItemClick">.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+
+						@Override
+						public void onItemClick(AdapterView&lt;?&gt; parent, View view, int position, long itemId) {
+
+						}
+						});</item>
+
+					<item title="onItemLongClick">.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+
+						@Override
+						public boolean onItemLongClick(AdapterView&lt;?&gt; parent, View view, int position, long itemId) {
+
+						return false;
+						}
+						});</item>
+
+					<item title="onItemSelected">.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+
+						@Override
+						public void onItemSelected(AdapterView&lt;?&gt; parent, View view, int position, long itemId) {
+
+						}
+
+						@Override
+						public void onNothingSelected(AdapterView&lt;?&gt; parent) {
+
+						}
+						});</item>
+
+				</menu>
+
+
+			</menu>
+
+		</menu>
+
+	</menu>
+
+</menu>
